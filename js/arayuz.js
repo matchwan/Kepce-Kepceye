@@ -1,0 +1,19 @@
+// Ortak arayüz yardımcıları
+import { portre } from './sahne.js';
+import * as ses from './ses.js';
+export const $ = i => document.getElementById(i), el = (t, k = {}, ...c) => { const e = document.createElement(t); for (const a in k) a === 'cls' ? e.className = k[a] : a === 'txt' ? e.textContent = k[a] : a.startsWith('on') ? e.addEventListener(a.slice(2), k[a]) : a === 'st' ? e.style.cssText = k[a] : e.setAttribute(a, k[a]); e.append(...c); return e; };
+export const ik = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.innerHTML = d; return s; };
+export const IK = { bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.1M15 13h.1M2 12v3M22 12v3"/>', sohbet: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', ekle: '<circle cx="9" cy="8" r="4"/><path d="M2 20c.5-4 3.500-6 7-6s6.500 2 7 6M19 7v6M16 10h6"/>', yolla: '<path d="M4 12 20 4l-5 16-3-7z"/>', kapat: '<path d="M6 6l12 12M18 6 6 18"/>', geri: '<path d="M15 5l-7 7 7 7"/>', kupa: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v4M8 20h8"/>', kisiler: '<circle cx="8" cy="8" r="3.500"/><path d="M2 20c.500-4 3-5.500 6-5.500s5.500 1.500 6 5.500M15 5a3.500 3.500 0 0 1 0 6.500M17 14.500c3 .500 4.500 2.500 5 5.500"/>', zar: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M15.500 15.500h.01M12 12h.01"/>', bak: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>' };
+for (const k in IK) IK[k] = IK[k].replace(/(\.\d)00/g, '$1');
+export const kayit = { al(k, v) { try { return JSON.parse(localStorage.getItem('kepce.' + k)) ?? v; } catch { return v; } }, yaz(k, v) { try { localStorage.setItem('kepce.' + k, JSON.stringify(v)); } catch {} } };
+// x: 4-6 jüri portresi, metin: avatar kodu
+export const yuz = (x, st) => { const e = el('div', { cls: 'yuz', ...(st ? { st } : {}) }); if (typeof x === 'number') { e.classList.add('jr'); e.style.backgroundPosition = `${x / 6 * 100}% 0`; } else portre(x, u => { e.style.backgroundImage = `url(${u})`; }); return e; };
+let bt = 0; export const bil = (t, h) => { $('bil').textContent = t; $('bil').className = 'v'; clearTimeout(bt); bt = setTimeout(() => $('bil').className = '', 2600); if (h) ses.cal('hata'); };
+export const tik = (e, f) => { e.addEventListener('click', ev => { ses.ac(); ses.cal('dug'); f(ev); }); return e; };
+export const dug = (t, k, f) => tik(el('button', { cls: 'd ' + k, txt: t }), f);
+let kpt = null; export const kutu = (...c) => { kpt = null; $('kutuic').replaceChildren(...c); $('kutu').hidden = false; }, kapat = () => { $('kutu').hidden = true; const f = kpt; kpt = null; f?.(); }, kutuKapanis = f => { kpt = f; };
+$('kutu').addEventListener('click', e => { if (e.target === $('kutu')) kapat(); });
+// metin süzgeci: bağlantı ve küfür
+const KUF = ['amk', 'aq', 'amq', 'amına', 'amina', 'amcık', 'amcik', 'orospu', 'orosbu', 'oç', 'piç', 'siktir', 'sikerim', 'sikeyim', 'sikik', 'sikim', 'yarrak', 'yarak', 'göt', 'götveren', 'ibne', 'kahpe', 'pezevenk', 'gavat', 'kaltak', 'sürtük', 'puşt', 'yavşak', 'fuck', 'bitch', 'shit', 'dick', 'porno', 'seks', 'sex'];
+export const temiz = (z, n = 120) => String(z ?? '').normalize('NFC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/(https?:\/\/|www\.)\S+|\b\S+\.(com|net|org|me|gg|io|tr|link|xyz)\b\S*/gi, '[bağlantı]').replace(/\+?\d[\d\s().-]{8,}\d/g, '[numara]').split(/(\s+)/).map(k => { const s = k.toLocaleLowerCase('tr').replace(/0/g, 'o').replace(/1|!/g, 'i').replace(/3/g, 'e').replace(/\$/g, 's').replace(/[^a-zçğıöşü]/g, '').replace(/(.)\1{2,}/g, '$1'); return KUF.some(q => s === q || (q.length > 4 && s.startsWith(q))) ? '***' : k; }).join('').replace(/\s+/g, ' ').trim().slice(0, n);
+export const adTemiz = z => temiz(z, 14).replace(/\*\*\*|\[bağlantı\]|\[numara\]/g, '').trim();
