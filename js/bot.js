@@ -2,6 +2,9 @@
 // Oyuncunun kendi cihazında çalışır; gerçek tabak dizer ve aynı jüri puanlar.
 import { M, YEMEK } from './veri.js';
 import { Tabak } from './cekirdek.js';
+import { botSec_, puanT, puanYolla, tabakYap } from './tarif.js';
+import { odul, siparisler } from './hizli.js';
+import { ornek } from './cekirdek.js';
 export const botMu = u => /^bot_\d+$/.test(u || '');
 // [ad, 0 kadın / 1 erkek, dağınıklık (0 kusursuz), süreden kullandığı pay]
 const L = [
@@ -41,12 +44,20 @@ export class BotSur {
   constructor(b, ag) { this.b = b; this.ag = ag; this.d = ag.rakip.d; this.kod = null; this.rov = 0; this.t = 0; }
   yay(p) { Object.assign(this.d, p); this.ag.degisti('oda'); }
   basla(kod, R) {
+    this.mod = R.mod; if (R.mod !== 'u') { this.kod = kod; this.is = 0; this.bitti = false; this.dv = null; this.son = false; this.pu = 0; this.sp = 0; this.seri = 0; this.sr = ara(2.5, 4); if (R.mod === 't') { const p = this.pl = R.plan, s = this.sec = botSec_(p, this.b.ds), t = this.par = puanT(p, s), tp = 1.6 + p.mik.length + p.pis.length * 1.3 + 2; let u = 0; this.A = [['mal', 1.6], ...p.mik.map(() => ['mik', 1]), ...p.pis.map(() => ['pis', 1.3]), ['tat', 2]].map(([k, g], i, L) => ({ k, b: u += g / tp, n: Math.round(t.toplam * i / L.length) })); this.sure = R.kalan * Math.min(.92, .38 + this.b.hz * .6) * ara(.85, 1.1); } else this.L = siparisler(ara(1, 1e6)); return this.yay({ is: 'tanit', n: 0, tb: null, dv: null }); }
     const Y = R.Y, P = Y.p, var_ = f => P.some(f), A = ['kiler', ...(var_(p => p[1].some((v, i) => v !== i % 2)) ? ['tahta'] : []), ...['su', 'firin', 'tava'].filter(k => var_(p => M[p[0]][k] && (p[2] || p[3] || p[4]))), 'tabak', ...(Object.keys(Y.serp).length ? ['serp'] : [])];
     const G = { kiler: 1, tahta: 2, su: 2, firin: 1.8, tava: 2.2, tabak: 3, serp: .7 }; let t = 0; const tp = A.reduce((a, k) => a + G[k], 0); this.A = A.map(k => ({ k, a: t / tp, b: (t += G[k]) / tp })); this.kod = kod; this.is = 0; this.sure = R.kalan * this.b.hz * ara(.85, 1.15); this.tab = null; this.bitti = false; this.say = -1; this.dv = null; this.son = false; this.yay({ is: 'tanit', n: 0, tb: null, dv: null });
   }
   kare(dt, faz, R, mac, kod) {
     if (!this.ag.rakip || !R || !mac || mac.tek) return; this.t += dt; if (kod !== this.kod) this.basla(kod, R);
-    if ((faz === 'mutfak' || faz === 'bekle') && !this.bitti) {
+    if (this.mod === 't' && (faz === 'tarif' || faz === 'bekle') && !this.bitti) {
+      this.is += dt * (faz === 'bekle' ? 6 : 1) / this.sure; const e = this.A.find(x => this.is < x.b); if (!e) { this.bitti = true; const T = tabakYap(R.Y, R.O, this.pl, this.sec), s = T.yaz(); T.at(); return this.yay({ is: 'bitti', n: Math.round(this.par.toplam), tb: { e: kod, s, p: puanYolla(this.par) } }); } if (e.k !== this.d.is || e.n !== this.d.n) this.yay({ is: e.k, n: e.n });
+    }
+    if (this.mod === 'h' && (faz === 'hizli' || faz === 'bekle') && !this.bitti) {
+      if (faz === 'bekle') { this.bitti = true; const T = ornek(YEMEK[this.L[Math.max(0, this.sp - 1) % this.L.length].y]), s = T.yaz(); T.at(); return this.yay({ is: 'bitti', n: this.pu, tb: { e: kod, s, p: [this.pu, this.sp] } }); }
+      if ((this.sr -= dt) <= 0) { this.sr = ara(3.2, 5) + this.b.ds * ara(2, 9); let h = 0; while (Math.random() < .08 + this.b.ds * .5 && h < 2) h++; this.seri = h ? 0 : this.seri + 1; this.pu = Math.max(0, this.pu - 3 * h) + odul(this.seri); this.sp++; this.yay({ is: 'sip', n: this.pu }); } else if (this.d.is === 'tanit') this.yay({ is: 'sip', n: 0 });
+    }
+    if (this.mod === 'u' && (faz === 'mutfak' || faz === 'bekle') && !this.bitti) {
       this.tab ??= botTabak(R.O, R.Y, this.b.ds); this.is += dt * (faz === 'bekle' ? 8 : 1) / this.sure; const u = this.is, e = this.A.find(x => u < x.b);
       if (!e) { this.bitti = true; return this.yay({ is: 'bitti', tb: { e: kod, s: this.tab } }); }
       const np = R.O.p.length, n = e.k === 'tabak' ? Math.floor((u - e.a) / (e.b - e.a) * np) : e.k === 'serp' ? np : 0; if (e.k !== this.d.is || n !== this.d.n) this.yay({ is: e.k, n });
